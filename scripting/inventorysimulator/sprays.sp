@@ -40,6 +40,16 @@ void Sprays_Initialize()
     {
         return;
     }
+    // CS:GO clients refuse files from the game server itself, so without a web
+    // address every player would hang while joining.
+    char url[256];
+    g_CvarDownloadUrl.GetString(url, sizeof(url));
+    TrimString(url);
+    if (url[0] == '\0')
+    {
+        LogMessage("Graffiti stays off: sv_downloadurl is not set.");
+        return;
+    }
     if (g_SprayEntities == null)
     {
         g_SprayEntities = new ArrayList();
@@ -57,6 +67,8 @@ void Sprays_OnMapStart()
     {
         g_SprayEntities.Clear();
     }
+    // The last map's model numbers mean nothing on this one.
+    SprayModels_Shutdown();
     Sprays_Initialize();
 }
 

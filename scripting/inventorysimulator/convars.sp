@@ -15,6 +15,7 @@ ConVar g_CvarWsLogin;
 ConVar g_CvarPersistInventory;
 ConVar g_CvarRequireInventory;
 ConVar g_CvarSprayEnabled;
+ConVar g_CvarDownloadUrl;
 ConVar g_CvarSprayOnUse;
 ConVar g_CvarSprayCooldown;
 ConVar g_CvarPublicApiSprayConsume;
@@ -112,6 +113,7 @@ void ConVars_Initialize()
         true,
         1.0
     );
+    g_CvarDownloadUrl = FindConVar("sv_downloadurl");
     g_CvarSprayEnabled = CreateConVar(
         "invsim_spray_enabled",
         "0",
@@ -236,6 +238,7 @@ void ConVars_Initialize()
         ConVars_OnAutoRefreshConVarChanged
     );
     HookConVarChange(g_CvarSprayEnabled, ConVars_OnSprayEnabledChanged);
+    HookConVarChange(g_CvarDownloadUrl, ConVars_OnDownloadUrlChanged);
     HookConVarChange(g_CvarLoadoutEnabled, ConVars_OnLoadoutEnabledChanged);
     HookConVarChange(
         g_CvarPublicApiSprayConsume,
@@ -261,6 +264,15 @@ public void ConVars_OnSprayEnabledChanged(
     {
         Sprays_RemoveAll();
     }
+}
+
+public void ConVars_OnDownloadUrlChanged(
+    ConVar convar,
+    const char[] oldValue,
+    const char[] newValue
+)
+{
+    Sprays_Initialize();
 }
 
 public void ConVars_OnLoadoutEnabledChanged(
