@@ -1,3 +1,11 @@
+This is Esport Adria's copy of Inventory Simulator for CS:GO by Ian Lucas
+(https://github.com/ianlucas/csgo-sm-inventory-simulator, MIT License).
+What we changed:
+  - Skins, stickers, music kits and graffiti that only exist in CS2 are left out.
+  - Changed loadouts are applied by themselves (invsim_autorefresh_interval).
+  - A failed first load is tried again, and a mistyped invsim_url no longer
+    keeps players on the loading screen.
+
 invsim_url "https://inventory.cstrike.app"
     API URL for the Inventory Simulator service.
 

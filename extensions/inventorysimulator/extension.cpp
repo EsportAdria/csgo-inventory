@@ -464,13 +464,25 @@ cell_t Native_HTTPRequest(
     {
         return 0;
     }
+    for (const char *at = apiKey; at != nullptr && *at != '\0'; at++)
+    {
+        if (static_cast<unsigned char>(*at) < 0x20 || *at == 0x7f)
+        {
+            smutils->LogError(myself, "invsim_apikey holds a control character");
+            return 0;
+        }
+    }
     if (url == nullptr
         || (strncmp(url, "https://", 8) != 0
             && strncmp(url, "http://", 7) != 0))
     {
-        return context->ThrowNativeError(
-            "InvSim_HTTPRequest requires an absolute HTTP(S) URL"
+        // A failed request, not an exception: an exception here would leave the
+        // player on the loading screen when invsim_url is mistyped.
+        smutils->LogError(
+            myself,
+            "Not a full http(s) address, check invsim_url"
         );
+        return 0;
     }
 
     size_t requestBodyLength = strlen(requestBody);

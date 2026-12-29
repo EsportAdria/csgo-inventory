@@ -1,3 +1,8 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Ian Lucas. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
 // Asks the Inventory every few seconds which connected players changed their
 // loadout, and refreshes only those, without a chat message or a cooldown.
 // Needs a server that answers GET /api/equipped/changed.
