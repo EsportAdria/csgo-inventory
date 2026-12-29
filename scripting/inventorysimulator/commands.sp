@@ -70,6 +70,8 @@ public Action Commands_OnWs(int client, int arguments)
     }
     if (g_PlayerStates[client].fetching)
     {
+        // The player asked now, so tell them how it ends.
+        g_PlayerStates[client].quietRefresh = false;
         InventorySimulator_PrintSimple(client, "RefreshInProgress");
         return Plugin_Handled;
     }

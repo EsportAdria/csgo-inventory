@@ -1,3 +1,13 @@
+This is Esport Adria's copy of Inventory Simulator for CS:GO by Ian Lucas
+(https://github.com/ianlucas/csgo-sm-inventory-simulator, MIT License).
+What we changed:
+  - Skins, stickers, music kits and graffiti that only exist in CS2 are left out.
+  - Changed loadouts are applied by themselves (invsim_autorefresh_interval).
+  - A failed first load is tried again, and a mistyped invsim_url no longer
+    keeps players on the loading screen.
+  - A weapon asked for by name is the weapon given, not the loadout's other
+    weapon of the same slot. Taking a skin off keeps the weapon in hand.
+
 invsim_url "https://inventory.cstrike.app"
     API URL for the Inventory Simulator service.
 
@@ -51,6 +61,9 @@ invsim_loadout_enabled 1
 
 invsim_minmodels 0
     Enable player agents (0 = enabled, 1 = use map models per team, 2 = SAS & Phoenix).
+
+invsim_autorefresh_interval 10
+    Seconds between checks for changed loadouts, which are then applied without !ws. 0 turns the checks off. Needs invsim_apikey and a server that answers GET /api/equipped/changed.
 
 sm_ws
     Refreshes player inventory from the Inventory Simulator service and displays the configured URL.

@@ -480,7 +480,8 @@ bool Json_ParseSingleItem(
     {
         return false;
     }
-    if (validateItemDefinitions && Json_HasUnknownItemDefinition(item))
+    if ((validateItemDefinitions && Json_HasUnknownItemDefinition(item))
+        || !KnownIds_Sanitize(kind, item))
     {
         item.Destroy();
         return true;
@@ -538,7 +539,8 @@ bool Json_ParseItemMap(
             item.Destroy();
             return false;
         }
-        if (validateItemDefinitions && Json_HasUnknownItemDefinition(item))
+        if ((validateItemDefinitions && Json_HasUnknownItemDefinition(item))
+            || !KnownIds_Sanitize(kind, item))
         {
             item.Destroy();
         }

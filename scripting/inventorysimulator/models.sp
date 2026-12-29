@@ -120,6 +120,7 @@ enum struct CachedItemView
 enum struct PlayerState
 {
     bool fetching;
+    bool quietRefresh;
     bool authenticating;
     bool loadedFromFile;
     int fetchGeneration;
@@ -135,6 +136,7 @@ enum struct PlayerState
     void Reset()
     {
         this.fetching = false;
+        this.quietRefresh = false;
         this.authenticating = false;
         this.loadedFromFile = false;
         this.fetchGeneration = 0;

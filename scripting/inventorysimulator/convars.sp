@@ -23,6 +23,7 @@ ConVar g_CvarStatTrakIgnoreBots;
 ConVar g_CvarFallbackTeam;
 ConVar g_CvarLoadoutEnabled;
 ConVar g_CvarMinModels;
+ConVar g_CvarAutoRefreshInterval;
 ConVar g_CvarDebug;
 
 void ConVars_Initialize()
@@ -200,6 +201,17 @@ void ConVars_Initialize()
         2.0
     );
 
+    g_CvarAutoRefreshInterval = CreateConVar(
+        "invsim_autorefresh_interval",
+        "10",
+        "Seconds between checks for changed loadouts, 0 turns them off. Needs invsim_apikey.",
+        FCVAR_NONE,
+        true,
+        0.0,
+        true,
+        300.0
+    );
+
     g_CvarDebug = CreateConVar(
         "invsim_debug",
         "0",
@@ -218,6 +230,11 @@ void ConVars_Initialize()
     );
     HookConVarChange(g_CvarUrl, ConVars_OnUrlChanged);
     HookConVarChange(g_CvarApiKey, ConVars_OnApiSuspensionConVarChanged);
+    HookConVarChange(g_CvarApiKey, ConVars_OnAutoRefreshConVarChanged);
+    HookConVarChange(
+        g_CvarAutoRefreshInterval,
+        ConVars_OnAutoRefreshConVarChanged
+    );
     HookConVarChange(g_CvarSprayEnabled, ConVars_OnSprayEnabledChanged);
     HookConVarChange(g_CvarLoadoutEnabled, ConVars_OnLoadoutEnabledChanged);
     HookConVarChange(
@@ -270,6 +287,7 @@ public void ConVars_OnUrlChanged(
 )
 {
     Api_ResetSuspension();
+    AutoRefresh_Reset();
     if (StrEqual(oldValue, newValue))
     {
         return;
@@ -289,7 +307,16 @@ public void ConVars_OnApiSuspensionConVarChanged(
     Api_ResetSuspension();
 }
 
-static bool ConVars_IsOfficialHost(const char[] url)
+public void ConVars_OnAutoRefreshConVarChanged(
+    ConVar convar,
+    const char[] oldValue,
+    const char[] newValue
+)
+{
+    AutoRefresh_Reset();
+}
+
+bool ConVars_IsOfficialHost(const char[] url)
 {
     char host[128];
     int start = StrContains(url, "://");

@@ -153,8 +153,6 @@ void Refresh_ApplyInventory(
 
         char classname[64];
         GetEntityClassname(weapon, classname, sizeof(classname));
-        Address definition = NativeItems_GetDefinitionByName(classname);
-        int loadoutSlot = NativeItems_GetLoadoutSlot(definition);
         int definitionIndex = HasEntProp(
             weapon,
             Prop_Send,
@@ -162,6 +160,11 @@ void Refresh_ApplyInventory(
         )
             ? GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex")
             : 0;
+        Address definition = definitionIndex > 0
+            && NativeItems_HasDefinitionByIndex(definitionIndex)
+            ? NativeItems_GetDefinitionByIndex(definitionIndex)
+            : NativeItems_GetDefinitionByName(classname);
+        int loadoutSlot = NativeItems_GetLoadoutSlot(definition);
         if (!restoring && !hasItem)
         {
             NativeItems_ForgetItemView(client, team, loadoutSlot);

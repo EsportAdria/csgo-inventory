@@ -31,7 +31,8 @@ native int InvSim_HTTPRequest(
     const char[] url,
     const char[] requestBody,
     InvSimHttpCallback callback,
-    any data = 0
+    any data = 0,
+    const char[] apiKey = ""
 );
 
 native Address InvSim_Allocate(int size);
