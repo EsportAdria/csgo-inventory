@@ -115,6 +115,8 @@ void Api_FetchInventory(int client, bool force, int attempt = 1)
         {
             g_PlayerStates[client].loadedFromFile = fromFile;
             InventorySimulator_OnInventoryReady(client, false, true);
+            // Kept from an earlier visit, so it may be out of date.
+            AutoRefresh_MarkPending(client);
             return;
         }
 

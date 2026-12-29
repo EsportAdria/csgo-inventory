@@ -284,8 +284,8 @@ void InventorySimulator_OnInventoryReady(
     if (quiet)
     {
         g_PlayerStates[client].quietRefresh = false;
-        AutoRefresh_OnRefreshed(client, success);
     }
+    AutoRefresh_OnRefreshed(client, success);
 
     if (!success)
     {

@@ -316,7 +316,7 @@ public void ConVars_OnAutoRefreshConVarChanged(
     AutoRefresh_Reset();
 }
 
-static bool ConVars_IsOfficialHost(const char[] url)
+bool ConVars_IsOfficialHost(const char[] url)
 {
     char host[128];
     int start = StrContains(url, "://");

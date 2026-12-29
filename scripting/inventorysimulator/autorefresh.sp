@@ -5,9 +5,13 @@
 #define AUTOREFRESH_MAX_BACKOFF 300.0
 #define AUTOREFRESH_MAX_CURSOR 6000
 #define AUTOREFRESH_CURSOR_FAILURES 5
+#define AUTOREFRESH_FETCHES_PER_TICK 4
+#define AUTOREFRESH_POLL_TIMEOUT 60.0
 
 static char g_Cursor[AUTOREFRESH_MAX_CURSOR + 1];
 static bool g_Polling;
+static float g_PollStartedAt;
+static int g_AskedSerial[MAXPLAYERS + 1];
 static int g_Generation;
 static int g_Failures;
 static float g_NextPollAt;
@@ -36,7 +40,14 @@ void AutoRefresh_ResetClient(int client)
     g_PlayerRetryAt[client] = 0.0;
 }
 
-// The end of a refresh this file started.
+void AutoRefresh_MarkPending(int client)
+{
+    g_Pending[client] = true;
+    g_PlayerFailures[client] = 0;
+    g_PlayerRetryAt[client] = 0.0;
+}
+
+// The end of any load. A failed one is tried again.
 void AutoRefresh_OnRefreshed(int client, bool success)
 {
     if (success)
@@ -75,19 +86,29 @@ public Action AutoRefresh_OnTick(Handle timer)
     }
 
     float now = GetEngineTime();
-    for (int client = 1; client <= MaxClients; client++)
+    int started = 0;
+    for (int client = 1;
+        client <= MaxClients && started < AUTOREFRESH_FETCHES_PER_TICK;
+        client++)
     {
         if (g_Pending[client]
             && now >= g_PlayerRetryAt[client]
             && AutoRefresh_Follows(client)
             && !g_PlayerStates[client].fetching)
         {
+            started++;
             g_Pending[client] = false;
             g_PlayerStates[client].quietRefresh = true;
             Api_FetchInventory(client, true);
         }
     }
 
+    if (g_Polling && now >= g_PollStartedAt + AUTOREFRESH_POLL_TIMEOUT)
+    {
+        g_Generation++;
+        g_Polling = false;
+        AutoRefresh_Fail(now, "no answer");
+    }
     if (!g_Polling && now >= g_NextPollAt)
     {
         AutoRefresh_Poll(now);
@@ -104,11 +125,21 @@ static void AutoRefresh_Poll(float now)
         return;
     }
 
+    // The key is for our own Inventory, never for the public one.
+    char baseUrl[INVSIM_MAX_URL];
+    ConVars_GetApiUrl(baseUrl, sizeof(baseUrl));
+    if (ConVars_IsOfficialHost(baseUrl))
+    {
+        return;
+    }
+
     char ids[MAXPLAYERS * 18 + 1];
     for (int client = 1; client <= MaxClients; client++)
     {
+        g_AskedSerial[client] = 0;
         if (AutoRefresh_Follows(client))
         {
+            g_AskedSerial[client] = GetClientSerial(client);
             if (ids[0] != '\0')
             {
                 StrCat(ids, sizeof(ids), ",");
@@ -121,9 +152,7 @@ static void AutoRefresh_Poll(float now)
         return;
     }
 
-    char baseUrl[INVSIM_MAX_URL];
     char url[INVSIM_MAX_URL + sizeof(ids) + sizeof(g_Cursor) + 64];
-    ConVars_GetApiUrl(baseUrl, sizeof(baseUrl));
     Format(
         url,
         sizeof(url),
@@ -139,6 +168,7 @@ static void AutoRefresh_Poll(float now)
     context.WriteCell(g_Cursor[0] == '\0');
 
     g_Polling = true;
+    g_PollStartedAt = now;
     if (InvSim_HTTPRequest(
         InvSimHttp_Get,
         url,
@@ -212,16 +242,15 @@ public void AutoRefresh_OnResponse(
     strcopy(g_Cursor, sizeof(g_Cursor), cursor);
 
     // A new cursor says nothing about changes made before it, so everyone is
-    // read again once.
+    // read again once. The same goes for a player who joined during the request.
     for (int client = 1; client <= MaxClients; client++)
     {
         if (AutoRefresh_Follows(client)
             && (starting
+                || g_AskedSerial[client] != GetClientSerial(client)
                 || changed.FindString(g_PlayerStates[client].steamId) != -1))
         {
-            g_Pending[client] = true;
-            g_PlayerFailures[client] = 0;
-            g_PlayerRetryAt[client] = 0.0;
+            AutoRefresh_MarkPending(client);
         }
     }
     delete changed;
