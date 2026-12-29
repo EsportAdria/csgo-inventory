@@ -12,6 +12,10 @@ sed -i "s/#define SMEXT_CONF_VERSION       \"1.0.0\"/#define SMEXT_CONF_VERSION 
 grep -q "INVSIM_VERSION \"$version\"" "$work/scripting/inventorysimulator/constants.sp"
 grep -q "SMEXT_CONF_VERSION .*\"$version\"" "$work/extensions/inventorysimulator/sdk/smsdk_config.h"
 
+# A CS:GO client asks for <file>.bz2 first: having it saves every player one
+# request per file.
+bzip2 -k9 "$work"/materials/inventorysimulator/sprays/*.vmt
+
 docker build -q -t csgo-inventory-build - >/dev/null <<'D'
 FROM debian:bookworm-slim
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends g++-multilib make zip ca-certificates >/dev/null
