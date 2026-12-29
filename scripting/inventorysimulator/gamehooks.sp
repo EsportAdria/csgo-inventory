@@ -266,6 +266,12 @@ public MRESReturn GameHooks_OnGiveNamedItemPre(
         slot,
         def
     );
+    if (custom == Address_Null
+        && (g_ForcedDefinitions[client] != 0
+            || !GameHooks_IsSpawnWeapon(client, classname)))
+    {
+        custom = GameHooks_SelectStockItemView(client, slot, def);
+    }
     if (custom == Address_Null)
     {
         return MRES_Ignored;
@@ -273,6 +279,52 @@ public MRESReturn GameHooks_OnGiveNamedItemPre(
 
     parameters.Set(3, view_as<int>(custom));
     return MRES_ChangedHandled;
+}
+
+// The game asks for its spawn weapons by name and expects the loadout's
+// choice for the slot instead, e.g. a USP-S for weapon_hkp2000.
+bool GameHooks_IsSpawnWeapon(int client, const char[] classname)
+{
+    bool terrorist = GetClientTeam(client) == INVSIM_TEAM_T;
+    ConVar secondary = FindConVar(
+        terrorist ? "mp_t_default_secondary" : "mp_ct_default_secondary"
+    );
+    ConVar primary = FindConVar(
+        terrorist ? "mp_t_default_primary" : "mp_ct_default_primary"
+    );
+
+    char weapons[256];
+    if (secondary != null)
+    {
+        secondary.GetString(weapons, sizeof(weapons));
+        if (StrEqual(weapons, classname, false))
+        {
+            return true;
+        }
+    }
+    if (primary != null)
+    {
+        primary.GetString(weapons, sizeof(weapons));
+        if (StrEqual(weapons, classname, false))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A weapon asked for by name that the player has no item for. Without a view
+// of its own the game would give the loadout's weapon of the same slot, e.g.
+// an M4A4 for weapon_m4a1_silencer.
+Address GameHooks_SelectStockItemView(int client, int slot, int def)
+{
+    int team = GetClientTeam(client);
+    int loadoutDef = Loadout_GetDefinitionForSlot(client, team, slot);
+    if (loadoutDef == 0 || loadoutDef == def)
+    {
+        return Address_Null;
+    }
+    return GameHooks_CreateStockItemView(client, team, slot, def);
 }
 
 public MRESReturn GameHooks_OnGetItemInLoadoutPost(
@@ -331,17 +383,21 @@ Address GameHooks_SelectLoadoutItemView(
     {
         return custom;
     }
+    return GameHooks_CreateStockItemView(client, team, slot, loadoutDef);
+}
 
+Address GameHooks_CreateStockItemView(int client, int team, int slot, int def)
+{
     InventoryItem item;
     item.Reset();
     item.hasDef = true;
-    item.def = loadoutDef;
+    item.def = def;
     Format(
         item.hash,
         sizeof(item.hash),
         "%s%d",
         INVSIM_STOCK_HASH_PREFIX,
-        loadoutDef
+        def
     );
     return NativeItems_GetOrCreate(client, team, slot, item);
 }
