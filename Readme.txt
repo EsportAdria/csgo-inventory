@@ -52,6 +52,9 @@ invsim_loadout_enabled 1
 invsim_minmodels 0
     Enable player agents (0 = enabled, 1 = use map models per team, 2 = SAS & Phoenix).
 
+invsim_autorefresh_interval 10
+    Seconds between checks for changed loadouts, which are then applied without !ws. 0 turns the checks off. Needs invsim_apikey and a server that answers GET /api/equipped/changed.
+
 sm_ws
     Refreshes player inventory from the Inventory Simulator service and displays the configured URL.
 

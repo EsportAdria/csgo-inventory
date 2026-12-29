@@ -406,7 +406,10 @@ public void Api_OnResponse(
         );
         g_PlayerStates[client].fetching = false;
         g_PlayerStates[client].loadedFromFile = false;
-        g_PlayerStates[client].wsUpdatedAt = GetTime();
+        if (!g_PlayerStates[client].quietRefresh)
+        {
+            g_PlayerStates[client].wsUpdatedAt = GetTime();
+        }
         InventorySimulator_OnInventoryReady(
             client,
             force,

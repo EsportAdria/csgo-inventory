@@ -20,6 +20,8 @@
 PlayerState g_PlayerStates[MAXPLAYERS + 1];
 
 #include "inventorysimulator/playerinventory.sp"
+#include "inventorysimulator/knownids_data.sp"
+#include "inventorysimulator/knownids.sp"
 #include "inventorysimulator/json.sp"
 #include "inventorysimulator/convars.sp"
 #include "inventorysimulator/inventorystore.sp"
@@ -30,6 +32,7 @@ PlayerState g_PlayerStates[MAXPLAYERS + 1];
 #include "inventorysimulator/spraymodels.sp"
 #include "inventorysimulator/sprays.sp"
 #include "inventorysimulator/api.sp"
+#include "inventorysimulator/autorefresh.sp"
 #include "inventorysimulator/commands.sp"
 #include "inventorysimulator/gameevents.sp"
 
@@ -58,6 +61,7 @@ public void OnPluginStart()
     Commands_Initialize();
     GameEvents_Initialize();
     Sprays_Initialize();
+    AutoRefresh_Initialize();
 
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -124,6 +128,7 @@ public Action OnPlayerRunCmd(
 public void OnClientConnected(int client)
 {
     g_PlayerStates[client].Reset();
+    AutoRefresh_ResetClient(client);
     Loadout_ResetClient(client);
 }
 
@@ -191,6 +196,7 @@ public void OnClientDisconnect(int client)
         InventoryStore_RemoveCached(g_PlayerStates[client].steamId);
     }
     g_PlayerStates[client].Reset();
+    AutoRefresh_ResetClient(client);
 }
 
 void InventorySimulator_InitializeClient(int client)
@@ -274,9 +280,16 @@ void InventorySimulator_OnInventoryReady(
 
     InventorySimulator_SetInventoryWait(client, false);
 
+    bool quiet = g_PlayerStates[client].quietRefresh;
+    if (quiet)
+    {
+        g_PlayerStates[client].quietRefresh = false;
+        AutoRefresh_OnRefreshed(client, success);
+    }
+
     if (!success)
     {
-        if (forced)
+        if (forced && !quiet)
         {
             InventorySimulator_PrintSimple(client, "RefreshFailed");
         }
@@ -290,7 +303,10 @@ void InventorySimulator_OnInventoryReady(
     if (forced)
     {
         NativeItems_InvalidateClientMaterialCache(client);
-        InventorySimulator_PrintSimple(client, "RefreshCompleted");
+        if (!quiet)
+        {
+            InventorySimulator_PrintSimple(client, "RefreshCompleted");
+        }
     }
     if (forced && g_CvarWsImmediately.BoolValue)
     {

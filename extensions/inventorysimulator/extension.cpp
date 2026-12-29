@@ -435,10 +435,10 @@ cell_t Native_HTTPRequest(
     {
         return 0;
     }
-    if (params[0] != 5)
+    if (params[0] != 5 && params[0] != 6)
     {
         return context->ThrowNativeError(
-            "InvSim_HTTPRequest expects 5 parameters"
+            "InvSim_HTTPRequest expects 5 or 6 parameters"
         );
     }
 
@@ -455,6 +455,12 @@ cell_t Native_HTTPRequest(
     char *requestBody = nullptr;
     if (context->LocalToString(params[2], &url) != SP_ERROR_NONE
         || context->LocalToString(params[3], &requestBody) != SP_ERROR_NONE)
+    {
+        return 0;
+    }
+    char *apiKey = nullptr;
+    if (params[0] == 6
+        && context->LocalToString(params[6], &apiKey) != SP_ERROR_NONE)
     {
         return 0;
     }
@@ -527,6 +533,16 @@ cell_t Native_HTTPRequest(
             request,
             "InventorySimulator/0.1"
         );
+
+    if (configured && apiKey != nullptr && apiKey[0] != '\0')
+    {
+        configured = g_SetHeader(
+            g_SteamHTTP,
+            request,
+            "x-api-key",
+            apiKey
+        );
+    }
 
     if (configured && method == 3)
     {
