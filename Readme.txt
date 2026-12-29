@@ -5,6 +5,8 @@ What we changed:
   - Changed loadouts are applied by themselves (invsim_autorefresh_interval).
   - A failed first load is tried again, and a mistyped invsim_url no longer
     keeps players on the loading screen.
+  - A weapon asked for by name is the weapon given, not the loadout's other
+    weapon of the same slot. Taking a skin off keeps the weapon in hand.
 
 invsim_url "https://inventory.cstrike.app"
     API URL for the Inventory Simulator service.

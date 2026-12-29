@@ -256,9 +256,16 @@ public MRESReturn GameHooks_OnGiveNamedItemPre(
         return MRES_Ignored;
     }
 
+    // A CZ75-Auto is a weapon_p250 entity with a loadout slot of its own.
+    int forced = g_ForcedDefinitions[client];
+    if (forced != 0 && NativeItems_HasDefinitionByIndex(forced))
+    {
+        definition = NativeItems_GetDefinitionByIndex(forced);
+    }
+
     int slot = NativeItems_GetLoadoutSlot(definition);
-    int def = g_ForcedDefinitions[client] != 0
-        ? g_ForcedDefinitions[client]
+    int def = forced != 0
+        ? forced
         : NativeItems_GetDefinitionIndex(definition);
     Address custom = GameHooks_SelectItemView(
         client,
@@ -267,8 +274,7 @@ public MRESReturn GameHooks_OnGiveNamedItemPre(
         def
     );
     if (custom == Address_Null
-        && (g_ForcedDefinitions[client] != 0
-            || !GameHooks_IsSpawnWeapon(client, classname)))
+        && (forced != 0 || !GameHooks_IsSpawnWeapon(client, classname)))
     {
         custom = GameHooks_SelectStockItemView(client, slot, def);
     }
@@ -319,8 +325,16 @@ bool GameHooks_IsSpawnWeapon(int client, const char[] classname)
 Address GameHooks_SelectStockItemView(int client, int slot, int def)
 {
     int team = GetClientTeam(client);
-    int loadoutDef = Loadout_GetDefinitionForSlot(client, team, slot);
-    if (loadoutDef == 0 || loadoutDef == def)
+    if (g_ForcedDefinitions[client] == 0)
+    {
+        int loadoutDef = Loadout_GetDefinitionForSlot(client, team, slot);
+        if (loadoutDef == 0 || loadoutDef == def)
+        {
+            return Address_Null;
+        }
+    }
+    else if (!Loadout_IsWeaponSlot(slot)
+        || (team != INVSIM_TEAM_T && team != INVSIM_TEAM_CT))
     {
         return Address_Null;
     }
