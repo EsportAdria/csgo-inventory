@@ -46,6 +46,8 @@ package: plugin
 		$(PACKAGE_DIR)/addons/sourcemod/gamedata/inventorysimulator.games.txt
 	install -Dm644 translations/inventorysimulator.phrases.txt \
 		$(PACKAGE_DIR)/addons/sourcemod/translations/inventorysimulator.phrases.txt
+	install -Dm644 License.txt \
+		$(PACKAGE_DIR)/addons/sourcemod/scripting/inventorysimulator/License.txt
 	cp -a materials $(PACKAGE_DIR)/
 
 archive: package
